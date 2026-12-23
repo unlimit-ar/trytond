@@ -1,0 +1,12 @@
+.git
+.venv
+.agents
+.claude
+.codex
+**/__pycache__
+**/*.pyc
+*.tgz
+*.tar.gz
+*.conf
+log.txt
+sao/

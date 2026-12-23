@@ -1,68 +1,74 @@
+# Configuración común a todos los servicios de trytond (misma imagen para todos)
+x-trytond: &trytond
+  image: produ/trytond:8.0
+  environment:
+    TRYTOND_CONFIG: /etc/trytond.conf
+    TRYTOND_DB: ${TRYTOND_DB:?Definí TRYTOND_DB en .env}
+  volumes:
+    - ./trytond.conf:/etc/trytond.conf:ro
+    # Filestore ([database] path) compartido por todas las instancias, worker y cron
+    - trytond_data:/var/lib/trytond
+  networks:
+    - default
+    - tryton_net
+
 services:
-  trytond-v80:
-    image: tryton/trytond:8.0
-    container_name: trytond-v80
+  # Ejecución única: actualiza los módulos activados y refresca la lista de
+  # ir.module (los módulos nuevos quedan disponibles pero NO activados).
+  trytond-update:
+    <<: *trytond
     build:
-      dockerfile: Dockerfile
       context: .
-    restart: always
-    volumes:
-      - ./modules/:/tmp/modules
-      - ./modules_ar/:/tmp/modules_ar
-      - ./trytond.conf:/etc/trytond.conf
-    environment:
-      - TRYTOND_CONFIG
-    networks:
-      - default
-      - tryton_net
-    command:
-      ["gunicorn", "-w", "3", "-b", "0.0.0.0:8000", "trytond-app"]
+      dockerfile: Dockerfile
+    restart: "no"
+    command: ["trytond-admin", "-d", "${TRYTOND_DB}", "--all", "-v"]
 
-  trytond_worker-v80:
-    image: tryton/trytond:8.0
-    container_name: trytond_worker-v80
+  trytond:
+    <<: *trytond
     restart: always
-    volumes:
-      - ./modules/:/tmp/modules
-      - ./modules_ar/:/tmp/modules_ar
-      - ./trytond.conf:/etc/trytond.conf
-    environment:
-      - TRYTOND_CONFIG
-      - TRYTOND_DB
-    networks:
-      - default
-      - tryton_net
-    command:
-      ["trytond-worker", "-d", "${TRYTOND_DB}"]
+    command: ["gunicorn", "trytond-app", "-c", "gunicorn.conf.py"]
+    deploy:
+      replicas: ${TRYTOND_REPLICAS:-3}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      trytond-update:
+        condition: service_completed_successfully
 
-  trytond-cron-v80:
-    image: tryton/trytond:8.0
-    container_name: trytond-cron-v80
+  trytond-worker:
+    <<: *trytond
     restart: always
-    volumes:
-      - ./modules/:/tmp/modules
-      - ./modules_ar/:/tmp/modules_ar
-      - ./trytond.conf:/etc/trytond.conf
-    environment:
-      - TRYTOND_CONFIG
-      - TRYTOND_DB
-    networks:
-      - default
-      - tryton_net
-    command:
-      ["trytond-cron", "-d", "${TRYTOND_DB}"]
+    command: ["trytond-worker", "-d", "${TRYTOND_DB}"]
+    depends_on:
+      trytond-update:
+        condition: service_completed_successfully
 
-  nginx-sao-v80:
+  # Una sola instancia de cron, sin importar cuántas réplicas web haya
+  trytond-cron:
+    <<: *trytond
+    restart: always
+    command: ["trytond-cron", "-d", "${TRYTOND_DB}"]
+    depends_on:
+      trytond-update:
+        condition: service_completed_successfully
+
+  nginx-sao:
     image: nginx:stable
-    container_name: nginx-sao-v80
     restart: always
     volumes:
-      - ./nginx.conf:/etc/nginx/conf.d/default.conf
-      - ./sao:/var/www/sao
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./sao:/var/www/sao:ro
     ports:
       - "127.0.0.1:8080:80"
     depends_on:
-      - trytond-v80
+      - trytond
+
+volumes:
+  trytond_data:
 
 networks:
   tryton_net:

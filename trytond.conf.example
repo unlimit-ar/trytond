@@ -1,0 +1,34 @@
+# Copiar a trytond.conf (ignorado por git) y completar las credenciales.
+[database]
+uri = postgresql://tryton:CAMBIAR@postgres_local:5432
+# Filestore: volumen compartido trytond_data (ver docker-compose.yml)
+path = /var/lib/trytond
+# False en producción: no expone los nombres de las bases (en SAO se escribe el nombre)
+list = False
+subquery_threshold = 200
+
+[session]
+max_age = 86400
+timeout = 3600
+authentications = password
+
+[web]
+listen = 0.0.0.0:8000
+# nginx sirve SAO y RPC desde el mismo origen: no hace falta cors
+num_proxies = 1
+
+[email]
+uri = smtps://USUARIO:CAMBIAR@smtp.gmail.com:465
+from = USUARIO@gmail.com
+
+[password]
+# Dejar el valor por defecto en producción (0 acepta contraseñas triviales)
+# entropy = 0.75
+
+[request]
+max_size_authenticated = 2147483648
+max_size = 2097152
+
+[queue]
+# True: las tareas se encolan y las procesa el servicio trytond-worker
+worker = True
