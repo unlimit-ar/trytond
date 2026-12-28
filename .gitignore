@@ -132,6 +132,7 @@ dmypy.json
 *.tgz
 *.tar.gz
 sao/
+modules/*
 modules_ar/*
 !modules_ar/.gitkeep
 trytond.conf
