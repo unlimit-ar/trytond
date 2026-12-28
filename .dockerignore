@@ -8,5 +8,6 @@
 *.tgz
 *.tar.gz
 *.conf
+!nginx.conf
 log.txt
 sao/

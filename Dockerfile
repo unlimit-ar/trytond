@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---------- Etapa 1: build (compiladores y headers solo acá) ----------
-FROM python:3.12-slim AS builder
+FROM python:3.15-slim AS builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         gcc \
@@ -35,7 +35,7 @@ RUN set -eu; \
     else echo "No hay módulos locales para instalar"; fi
 
 # ---------- Etapa 2: runtime (solo librerías de ejecución) ----------
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libpq5 \
@@ -55,7 +55,7 @@ ENV PATH="/opt/venv/bin:$PATH" \
     TRYTOND_CONFIG=/etc/trytond.conf
 
 WORKDIR /app
-COPY ./ejecutables/gunicorn.conf.py ./ejecutables/trytond-app.py ./
+COPY ./ejecutables/gunicorn.conf.py ./ejecutables/trytond-app.py ./ejecutables/trytond-init.sh ./
 
 USER trytond
 EXPOSE 8000

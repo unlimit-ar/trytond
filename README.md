@@ -16,12 +16,18 @@ host    all             all             0.0.0.0/0               scram-sha-256
 ## Uso
 
 1. `cp trytond.conf.example trytond.conf` y completar credenciales.
-2. Crear `.env` con `TRYTOND_DB=<nombre_base>` (opcional: `TRYTOND_REPLICAS=3`).
+2. `cp .env.example .env` y ajustar `TRYTOND_DB` (y `TRYTOND_REPLICAS` si hace falta).
 3. Poner los módulos propios en `modules/` y `modules_ar/` (se instalan con pip en el build).
 4. `docker compose up -d --build`
 
-`trytond-update` corre una sola vez `trytond-admin --all` antes de levantar las
-instancias: actualiza los módulos activados y refresca la lista de módulos. Los
+SAO (cliente web) se descarga de downloads.tryton.org en el build de la imagen
+`nginx-sao` (`Dockerfile.sao`). Por defecto usa la última 8.0.x (`SAO_VERSION=last`);
+para actualizarlo: `docker compose build nginx-sao && docker compose up -d nginx-sao`.
+
+`trytond-update` (`ejecutables/trytond-init.sh`) corre una sola vez antes de levantar
+las instancias. Si la base no existe la crea, y si está vacía la inicializa con el
+usuario `admin` (`TRYTOND_ADMIN_PASSWORD` obligatoria, `TRYTOND_ADMIN_EMAIL` opcional).
+Con la base ya inicializada corre `trytond-admin --all`: actualiza los módulos activados y refresca la lista de módulos. Los
 módulos nuevos quedan disponibles pero no activados. Para activar uno:
 
 ``` bash

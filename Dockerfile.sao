@@ -1,0 +1,25 @@
+# syntax=docker/dockerfile:1
+# Imagen de nginx con SAO (cliente web de Tryton) incluido.
+
+# ---------- Etapa 1: descarga SAO e instala sus dependencias JS ----------
+FROM node:lts-slim AS sao
+
+# "last" = última 8.0.x publicada. Para fijar versión: --build-arg SAO_VERSION=8.0.16
+ARG SAO_VERSION=last
+ARG SAO_SERIES=8.0
+
+# ADD con URL vuelve a verificar el archivo remoto en cada build: si sale una
+# versión nueva de "last", la caché se invalida sola.
+ADD https://downloads.tryton.org/${SAO_SERIES}/tryton-sao-${SAO_VERSION}.tgz /tmp/sao.tgz
+
+WORKDIR /sao
+RUN tar -xzf /tmp/sao.tgz --strip-components=1 \
+    && npm install --omit=dev --legacy-peer-deps --no-audit --no-fund \
+    && rm -rf node_modules/grunt* node_modules/.cache src tests Gruntfile.js \
+    && touch custom.js custom.css
+
+# ---------- Etapa 2: nginx ----------
+FROM nginx:stable
+
+COPY --from=sao /sao /var/www/sao
+COPY nginx.conf /etc/nginx/conf.d/default.conf
