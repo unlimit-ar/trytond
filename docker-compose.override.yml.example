@@ -1,0 +1,23 @@
+# Configuración propia de cada entorno (la mantiene devops, no se versiona).
+#   cp docker-compose.override.yml.example docker-compose.override.yml
+# docker compose lo lee solo junto con docker-compose.yml.
+#
+# Ejemplo: Postgres corre en otro contenedor del host (postgres_local) dentro de
+# la red externa tryton_net. Solo los servicios de trytond necesitan llegar a la
+# base. Si Postgres está en un servidor aparte, no hace falta este archivo: basta
+# con su host/IP en el uri de trytond.conf.
+
+x-red-db: &red-db
+  networks:
+    - default
+    - tryton_net
+
+services:
+  trytond-update: *red-db
+  trytond: *red-db
+  trytond-worker: *red-db
+  trytond-cron: *red-db
+
+networks:
+  tryton_net:
+    external: true

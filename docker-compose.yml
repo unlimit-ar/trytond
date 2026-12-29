@@ -8,9 +8,8 @@ x-trytond: &trytond
     - ./trytond.conf:/etc/trytond.conf:ro
     # Filestore ([database] path) compartido por todas las instancias, worker y cron
     - trytond_data:/var/lib/trytond
-  networks:
-    - default
-    - tryton_net
+  # Sin redes externas: si Postgres corre en otro contenedor del host, cada
+  # entorno la agrega en docker-compose.override.yml (ver el .example).
 
 services:
   # Ejecución única antes de levantar el resto (ver ejecutables/trytond-init.sh):
@@ -72,13 +71,9 @@ services:
         SAO_VERSION: ${SAO_VERSION:-last}
     restart: always
     ports:
-      - "127.0.0.1:8080:80"
+      - "${NGINX_BIND_ADDRESS:-127.0.0.1}:${NGINX_PORT:-8080}:80"
     depends_on:
       - trytond
 
 volumes:
   trytond_data:
-
-networks:
-  tryton_net:
-    external: true

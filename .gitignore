@@ -141,3 +141,4 @@ trytond.conf
 trytond*.conf
 !trytond.conf.example
 log.txt
+docker-compose.override.yml

@@ -18,7 +18,9 @@ host    all             all             0.0.0.0/0               scram-sha-256
 1. `cp trytond.conf.example trytond.conf` y completar credenciales.
 2. `cp .env.example .env` y ajustar `TRYTOND_DB` (y `TRYTOND_REPLICAS` si hace falta).
 3. Poner los módulos propios en `modules/` y `modules_ar/` (se instalan con pip en el build).
-4. `docker compose up -d --build`
+4. Si Postgres corre en otro contenedor del host: `cp docker-compose.override.yml.example docker-compose.override.yml`
+   y ajustar la red. Cada entorno mantiene su override (no se versiona).
+5. `docker compose up -d --build`. nginx queda en `NGINX_BIND_ADDRESS:NGINX_PORT` (por defecto `127.0.0.1:8080`).
 
 SAO (cliente web) se descarga de downloads.tryton.org en el build de la imagen
 `nginx-sao` (`Dockerfile.sao`). Por defecto usa la última 8.0.x (`SAO_VERSION=last`);
