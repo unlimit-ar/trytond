@@ -2,11 +2,16 @@
 #   cp docker-compose.override.yml.example docker-compose.override.yml
 # docker compose lo lee solo junto con docker-compose.yml.
 #
-# Ejemplo: Postgres corre en otro contenedor del host (postgres_local) dentro de
-# la red externa tryton_net. Solo los servicios de trytond necesitan llegar a la
-# base. Si Postgres está en un servidor aparte, no hace falta este archivo: basta
-# con su host/IP en el uri de trytond.conf.
+# Solo los servicios de trytond necesitan llegar a la base. Elegí UNA opción
+# según dónde corre Postgres y borrá la otra. Si Postgres está en un servidor
+# aparte (otra máquina), no hace falta este archivo: basta con su host/IP en el
+# uri de trytond.conf.
 
+# ---------------------------------------------------------------------------
+# Opción A: Postgres en otro contenedor del host (ej. postgres_local), dentro de
+# la red externa tryton_net.
+#   trytond.conf -> uri = postgresql://tryton:CLAVE@postgres_local:5432
+# ---------------------------------------------------------------------------
 x-red-db: &red-db
   networks:
     - default
@@ -21,3 +26,21 @@ services:
 networks:
   tryton_net:
     external: true
+
+# ---------------------------------------------------------------------------
+# Opción B: Postgres instalado como servicio en el host de Docker.
+#   trytond.conf -> uri = postgresql://tryton:CLAVE@host.docker.internal:5432
+# En el host:
+#   postgresql.conf: listen_addresses = 'localhost,172.17.0.1'  (IP de docker0)
+#   pg_hba.conf:     host  all  tryton  172.16.0.0/12  scram-sha-256
+#   firewalld:       firewall-cmd --permanent --zone=docker --add-port=5432/tcp
+# ---------------------------------------------------------------------------
+# x-host-db: &host-db
+#   extra_hosts:
+#     - "host.docker.internal:host-gateway"
+#
+# services:
+#   trytond-update: *host-db
+#   trytond: *host-db
+#   trytond-worker: *host-db
+#   trytond-cron: *host-db

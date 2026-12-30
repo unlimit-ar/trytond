@@ -28,10 +28,11 @@ for intento in range(30):
         conn = database.get_connection(autocommit=True)
         break
     except Exception as e:
-        print(f'Esperando a Postgres ({e.__class__.__name__})...', file=sys.stderr)
+        error = ' '.join(str(e).split())[:300]
+        print(f'Esperando a Postgres: {e.__class__.__name__}: {error}', file=sys.stderr)
         time.sleep(2)
 else:
-    sys.exit('No se pudo conectar a Postgres')
+    sys.exit(f'No se pudo conectar a Postgres: {error}')
 
 try:
     cur = conn.cursor()
